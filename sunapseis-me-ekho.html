@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Synapse 01</title>
+<meta name="application-name" content="Synapse 01" />
+<meta name="apple-mobile-web-app-title" content="Synapse 01" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#000000" />
+<meta name="description" content="Synapse 01, διαδραστική οπτικοακουστική εγκατάσταση του Μάριου Λουρίδα." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: #000; color: #f2f2f2;
+    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; background: #000; }
+
+  /* ---------- password gate ---------- */
+  body.locked #intro, body.locked #bar, body.locked #status { display: none !important; }
+  #gate {
+    position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 24px 20px calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background: #000;
+    transition: opacity .7s ease, visibility .7s;
+  }
+  #gate.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+  #gate .gate-title {
+    font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600;
+    font-size: clamp(48px, 11vw, 96px); line-height: .95; margin: 0;
+    letter-spacing: .06em; color: #fff;
+    text-shadow: 0 0 34px rgba(255,255,255,.35);
+  }
+  #gate .gate-title .num {
+    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-weight: 500; font-size: .78em; letter-spacing: .04em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .gate-prompt { margin: 22px auto 0; max-width: 480px; font-size: clamp(15px, 2.4vw, 17px); line-height: 1.55; color: #d6d6d6; }
+  .gate-prompt-en { margin-top: 6px; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: clamp(17px, 2.6vw, 19px); color: #bdbdbd; }
+  #gateForm { margin-top: 30px; width: min(360px, 100%); display: flex; flex-direction: column; gap: 12px; }
+  #gateInput {
+    width: 100%; min-height: 54px; padding: 14px 20px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.45); background: rgba(16,16,16,.85); color: #fff;
+    font-family: inherit; font-size: 17px; text-align: center; letter-spacing: .12em; outline: none;
+  }
+  #gateInput:focus { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.18); }
+  #gateInput::placeholder { color: #8a8a8a; letter-spacing: .04em; }
+  #gateBtn {
+    min-height: 52px; padding: 14px 26px; border-radius: 999px; font-size: 16px; font-weight: 700;
+    border: 1px solid #fff; color: #000; background: #f5f5f5;
+    transition: transform .15s ease, background .2s ease;
+  }
+  #gateBtn:hover { transform: translateY(-1px); background: #fff; }
+  #gateError { display: none; margin: 4px 0 0; padding: 12px 16px; border-radius: 14px;
+    background: rgba(70,18,24,.6); border: 1px solid rgba(255,150,160,.45); color: #ffd9de; font-size: 14px; line-height: 1.5; }
+  #gateError.show { display: block; }
+  @keyframes gateShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+  #gateForm.shake { animation: gateShake .4s ease; }
+  @media (prefers-reduced-motion: reduce) {
+    #gateForm.shake { animation: none; }
+    #gate { transition: none; }
+  }
+
+  /* ---------- intro ---------- */
+  #intro {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 24px 20px calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transition: opacity .9s ease, visibility .9s;
+    background: radial-gradient(ellipse 72% 58% at 50% 48%, rgba(0,0,0,.30), rgba(0,0,0,.82) 80%);
+  }
+  #intro.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+  .kicker { font-size: 12px; font-weight: 700; letter-spacing: .34em; text-transform: uppercase; color: #bdbdbd; margin: 0 0 10px; }
+  h1 {
+    font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600;
+    font-size: clamp(56px, 13vw, 128px); line-height: .95; margin: 0;
+    letter-spacing: .06em; color: #fff;
+    text-shadow: 0 0 34px rgba(255,255,255,.35);
+  }
+  /* Cormorant's old-style figures make 0 read as "o" and 1 as "i";
+     the numerals use Manrope lining figures so 01 clearly reads zero-one */
+  h1 .num, .work-title .num {
+    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-weight: 500; font-size: .78em; letter-spacing: .04em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .sub { margin: 16px auto 0; max-width: 580px; font-size: clamp(15px, 2.4vw, 18px); line-height: 1.55; color: #d6d6d6; }
+  .sub-en { margin-top: 10px; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: clamp(17px, 2.6vw, 20px); color: #bdbdbd; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 34px; }
+  button { font-family: inherit; cursor: pointer; }
+  .btn-primary, .btn-ghost {
+    min-height: 52px; padding: 14px 26px; border-radius: 999px; font-size: 16px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 10px; transition: transform .15s ease, background .2s ease;
+  }
+  .btn-primary { border: 1px solid #fff; color: #000; background: #f5f5f5; }
+  .btn-primary:hover { transform: translateY(-1px); background: #fff; }
+  .btn-ghost { border: 1px solid rgba(255,255,255,.45); color: #eee; background: rgba(10,10,10,.5); backdrop-filter: blur(8px); }
+  .btn-ghost:hover { background: rgba(40,40,40,.55); }
+  .btn-primary svg, .btn-ghost svg { width: 20px; height: 20px; flex: none; }
+  .hint { margin-top: 20px; font-size: 13px; color: #a3a3a3; max-width: 540px; line-height: 1.55; }
+  #micError { display: none; margin-top: 18px; max-width: 540px; padding: 13px 16px; border-radius: 14px;
+    background: rgba(70,18,24,.6); border: 1px solid rgba(255,150,160,.45); color: #ffd9de; font-size: 14px; line-height: 1.5; }
+  #micError.show { display: block; }
+
+  /* ---------- status pill ---------- */
+  #status {
+    position: fixed; top: max(14px, env(safe-area-inset-top, 0px)); left: 14px; z-index: 5;
+    display: none; align-items: center; gap: 10px; padding: 9px 14px 9px 12px; border-radius: 999px;
+    background: rgba(8,8,8,.6); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(10px);
+    font-size: 13px; font-weight: 600; color: #eee; transition: opacity .6s ease;
+  }
+  #status.show { display: inline-flex; }
+  #dot { width: 9px; height: 9px; border-radius: 50%; background: #666; transition: background .2s; flex: none; }
+  #meter { display: flex; align-items: flex-end; gap: 2.5px; height: 16px; }
+  #meter i { width: 3.5px; border-radius: 2px; background: #3d3d3d; height: 3px; transition: height .07s linear, background .15s; }
+  #nodeCount { color: #9a9a9a; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  /* ---------- control bar ---------- */
+  #bar {
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 6;
+    bottom: calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    display: none; align-items: center; gap: 6px 14px; flex-wrap: wrap; justify-content: center;
+    width: min(96vw, 780px); padding: 10px 16px; border-radius: 20px;
+    background: rgba(8,8,8,.66); border: 1px solid rgba(255,255,255,.26); backdrop-filter: blur(14px);
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  #bar.show { display: flex; }
+  body.ui-hidden #bar, body.ui-hidden #status { opacity: 0; pointer-events: none; }
+  body.ui-hidden #bar { transform: translate(-50%, 12px); }
+  body.ui-hidden #stage { cursor: none; }
+  .ctl { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #c9c9c9; }
+  .ctl input[type="range"] { width: 104px; accent-color: #fff; min-height: 36px; cursor: pointer; }
+  .sep { width: 1px; height: 26px; background: rgba(255,255,255,.25); }
+  .bar-btn {
+    min-height: 40px; padding: 9px 15px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+    border: 1px solid rgba(255,255,255,.35); color: #eee; background: rgba(30,30,30,.55);
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .bar-btn:hover { background: rgba(60,60,60,.6); }
+  .bar-btn svg { width: 16px; height: 16px; }
+
+  /* ---------- about sheet ---------- */
+  #aboutWrap { position: fixed; inset: 0; z-index: 10; display: none; align-items: flex-end; justify-content: center;
+    background: rgba(0,0,0,.72); backdrop-filter: blur(4px); }
+  #aboutWrap.show { display: flex; }
+  .about-sheet {
+    width: min(680px, 100%); max-height: 88dvh; overflow-y: auto; border-radius: 24px 24px 0 0;
+    background: linear-gradient(180deg, #141414, #080808); border: 1px solid rgba(255,255,255,.3); border-bottom: none;
+    padding: 26px 26px calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  @media (min-width: 720px) {
+    #aboutWrap { align-items: center; padding: 24px; }
+    .about-sheet { border-radius: 24px; border-bottom: 1px solid rgba(255,255,255,.3); }
+  }
+  .about-sheet h2 { font-family: "Cormorant Garamond", Georgia, serif; font-size: 34px; margin: 0 0 6px; font-weight: 600; }
+  .about-sheet h3 { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: #bdbdbd; margin: 24px 0 8px; }
+  .about-sheet p, .about-sheet li { font-size: 15px; line-height: 1.6; color: #d4d4d4; }
+  .about-sheet p { margin: 0; }
+  .about-sheet ul { margin: 0; padding-left: 20px; }
+  .about-sheet li { margin: 5px 0; }
+  .about-sheet strong { color: #fff; }
+  .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .close-sheet { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4);
+    background: rgba(30,30,30,.55); color: #eee; font-size: 18px; line-height: 1; }
+
+  .about-sheet .work-title { font-size: clamp(38px, 8vw, 54px); letter-spacing: .04em; }
+  .about-sheet .artist { color: #9a9a9a; font-size: 13px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; margin: 2px 0 20px; }
+  .about-sheet p { margin: 0 0 14px; }
+  .about-sheet .silence { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 21px; line-height: 1.45; color: #fff; }
+  .about-sheet .lang-sep { border: none; border-top: 1px solid rgba(255,255,255,.22); margin: 28px 0 4px; }
+
+  @media (max-width: 640px) {
+    .ctl input[type="range"] { width: 72px; }
+    .ctl { font-size: 11.5px; gap: 6px; }
+    #bar { gap: 4px 10px; padding: 8px 12px; }
+    .sep { display: none; }
+    #nodeCount { display: none; }
+  }
+</style>
+</head>
+<body class="locked">
+<canvas id="stage" aria-label="Synapse 01, ζωντανό δίκτυο συνάψεων που αντιδρά στον ήχο"></canvas>
+
+<section id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <p id="gateTitle" class="gate-title">Synapse <span class="num">01</span></p>
+  <p class="gate-prompt">Εισήγαγε τον κωδικό πρόσβασης για να μπεις στο έργο.</p>
+  <p class="gate-prompt gate-prompt-en" lang="en">Enter the access code to enter the work.</p>
+  <form id="gateForm" autocomplete="off">
+    <label class="gate-prompt" for="gateInput" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;">Κωδικός πρόσβασης · Access code</label>
+    <input id="gateInput" type="password" autocomplete="current-password"
+      autocapitalize="none" autocorrect="off" spellcheck="false"
+      placeholder="Κωδικός · Code" aria-describedby="gateError">
+    <button id="gateBtn" type="submit">Είσοδος · Enter</button>
+    <p id="gateError" role="alert">Λάθος κωδικός, δοκίμασε ξανά.<br><span lang="en">Wrong code, please try again.</span></p>
+  </form>
+</section>
+
+<div id="status" role="status">
+  <span id="dot"></span>
+  <span id="statusText">Ακούει</span>
+  <span id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  <span id="nodeCount"></span>
+</div>
+
+<section id="intro">
+  <h1>Synapse <span class="num">01</span></h1>
+  <p class="sub">Ένας ζωντανός, οργανικός ψηφιακός οργανισμός, όπου η ακουστική συχνότητα μετατρέπεται άμεσα σε οπτική μορφή.</p>
+  <p class="sub sub-en" lang="en">A living, organic digital entity where audio frequencies are directly translated into visual form.</p>
+  <div class="actions">
+    <button class="btn-primary" id="startMic" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      Ενεργοποίηση μικροφώνου
+    </button>
+    <button class="btn-ghost" id="startDemo" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+      Δοκιμή χωρίς μικρόφωνο
+    </button>
+    <button class="btn-ghost" id="aboutBtnIntro" type="button">Το έργο · About</button>
+  </div>
+  <p class="hint">Δουλεύει σε κινητό, tablet και υπολογιστή, με τη φωνή. Πάτα το κουμπί και επίτρεψε το μικρόφωνο όταν στο ζητήσει ο browser.</p>
+  <div id="micError" role="alert"></div>
+</section>
+
+<nav id="bar" aria-label="Ρυθμίσεις έργου">
+  <label class="ctl">Ευαισθησία
+    <input id="sensitivity" type="range" min="0.4" max="3.2" step="0.05" value="1.5" aria-label="Ευαισθησία μικροφώνου">
+  </label>
+  <label class="ctl">Σβήσιμο
+    <input id="fade" type="range" min="0.4" max="2.6" step="0.05" value="1" aria-label="Ταχύτητα σβησίματος στη σιωπή">
+  </label>
+  <span class="sep" aria-hidden="true"></span>
+  <button class="bar-btn" id="aboutBtn" type="button">Το έργο · About</button>
+  <button class="bar-btn" id="stopBtn" type="button">Τέλος</button>
+</nav>
+
+<div id="aboutWrap" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <div class="about-sheet">
+    <div class="sheet-head">
+      <h2 id="aboutTitle" class="work-title">Synapse <span class="num">01</span></h2>
+      <button id="closeAbout" class="close-sheet" type="button" aria-label="Κλείσιμο">✕</button>
+    </div>
+    <p class="artist">Μάριος Λουρίδας</p>
+    <h3>Τίτλος Έργου: Synapse <span class="num">01</span></h3>
+    <p>Το έργο αποτελεί μια διαδραστική οπτικοακουστική εγκατάσταση. Μέσα από τη ζωντανή ανάλυση του ήχου, το σύστημα παράγει δυναμικά οπτικά μοτίβα που προσομοιάζουν τη γέννηση και την εξέλιξη νευρωνικών ενώσεων (συνάψεων). Καθώς ο ήχος του περιβάλλοντος μεταβάλλεται, οι «νευρώνες» αντιδρούν σε πραγματικό χρόνο, πολλαπλασιάζονται, πυροδοτούνται και εξαπλώνονται στην οθόνη. Το αποτέλεσμα είναι ένας ζωντανός, οργανικός ψηφιακός οργανισμός, όπου η ακουστική συχνότητα μετατρέπεται άμεσα σε οπτική μορφή, μορφοποιώντας την αόρατη επικοινωνία του εγκεφάλου.</p>
+    <p class="silence">Στη σιωπή, το δίκτυο αδυνατίζει και σβήνει, όπως μια σκέψη που χάνεται πριν ολοκληρωθεί.</p>
+    <hr class="lang-sep">
+    <h3>Project Title: Synapse <span class="num">01</span></h3>
+    <p>This project is an interactive audiovisual installation. Utilizing real-time audio analysis, the system generates dynamic visual patterns that simulate the birth and evolution of neural connections (synapses). As the ambient sound shifts, the "neurons" react instantly, multiplying, firing, and expanding across the screen. The result is a living, organic digital entity where audio frequencies are directly translated into visual form, rendering the invisible communication of the brain tangible.</p>
+    <p class="silence">In silence, the network weakens and fades, like a thought that is lost before it is completed.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var canvas = document.getElementById("stage");
+  var ctx = canvas.getContext("2d");
+  var intro = document.getElementById("intro");
+  var bar = document.getElementById("bar");
+  var statusEl = document.getElementById("status");
+  var statusText = document.getElementById("statusText");
+  var dot = document.getElementById("dot");
+  var nodeCountEl = document.getElementById("nodeCount");
+  var meterBars = document.querySelectorAll("#meter i");
+  var micError = document.getElementById("micError");
+  var sensInput = document.getElementById("sensitivity");
+  var fadeInput = document.getElementById("fade");
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------------- password gate ----------------
+     The code itself is never written in the page; only a
+     two-part hash of it is compared, so it does not show
+     in the UI or plainly in the source. */
+  var gate = document.getElementById("gate");
+  var gateForm = document.getElementById("gateForm");
+  var gateInput = document.getElementById("gateInput");
+  var gateError = document.getElementById("gateError");
+
+  function codeMatches(value) {
+    var h1 = 5381, h2 = 52711;
+    for (var i = 0; i < value.length; i++) {
+      var c = value.charCodeAt(i);
+      h1 = (((h1 << 5) + h1) + c) >>> 0;
+      h2 = (((h2 << 5) - h2) + c) >>> 0;
+    }
+    return value.length === 9 && h1 === 4011255913 && h2 === 1490719555;
+  }
+
+  gateForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (codeMatches(gateInput.value.trim())) {
+      gateError.classList.remove("show");
+      gateInput.value = "";
+      document.body.classList.remove("locked");
+      gate.classList.add("gone");
+      var startBtn = document.getElementById("startMic");
+      if (startBtn) startBtn.focus({ preventScroll: true });
+    } else {
+      gateError.classList.add("show");
+      gateInput.value = "";
+      gateInput.focus({ preventScroll: true });
+      if (!reduced) {
+        gateForm.classList.remove("shake");
+        void gateForm.offsetWidth;
+        gateForm.classList.add("shake");
+      }
+    }
+  });
+  if (window.matchMedia("(pointer: fine)").matches) {
+    gateInput.focus({ preventScroll: true });
+  }
+
+  var W = 0, H = 0, DPR = 1, CX = 0, CY = 0;
+  var cell = 8, cols = 0, rows = 0, MAX_SEG = 12000;
+  var segments = [];   // {x1,y1,x2,y2,e,key,thick}
+  var vias = [];       // {x,y,e}
+  var walkers = [];    // {gx,gy,dir,life,acc,speed,cluster,thick}
+  var clusters = [];   // {x,y,r}
+  var visited = new Set();
+  var DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+  var mode = "idle";           // idle | mic | demo
+  var level = 0;               // smoothed loudness 0..1
+  var rawLevel = 0;
+  var lowBand = 0, highBand = 0;
+  var excitation = 0;          // how alive the network is 0..1
+  var seedAcc = 0;
+  var lastOnset = 0, prevLevel = 0;
+  var t0 = performance.now();
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function keyOf(gx, gy) { return (gx + 1024) * 4096 + (gy + 1024); }
+
+  function resize() {
+    var oldW = W, oldH = H;
+    DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    CX = W / 2; CY = H / 2;
+    cell = clamp(Math.min(W, H) / 150, 6, 10);
+    cols = Math.floor(W / cell); rows = Math.floor(H / cell);
+    MAX_SEG = Math.round(clamp(W * H / (cell * cell) * 0.5, 5000, 16000));
+    if (oldW > 0 && (oldW !== W || oldH !== H) && segments.length) {
+      // keep the network across rotation, scaled to the new size
+      var sx = W / oldW, sy = H / oldH, i, s;
+      visited.clear();
+      for (i = 0; i < segments.length; i++) {
+        s = segments[i];
+        s.x1 *= sx; s.y1 *= sy; s.x2 *= sx; s.y2 *= sy;
+        s.key = keyOf(Math.round(s.x2 / cell), Math.round(s.y2 / cell));
+        visited.add(s.key);
+      }
+      for (i = 0; i < vias.length; i++) { vias[i].x *= sx; vias[i].y *= sy; }
+      for (i = 0; i < walkers.length; i++) {
+        walkers[i].gx = clamp(Math.round(walkers[i].gx * sx), 1, cols - 2);
+        walkers[i].gy = clamp(Math.round(walkers[i].gy * sy), 1, rows - 2);
+      }
+      for (i = 0; i < clusters.length; i++) {
+        clusters[i].x *= sx; clusters[i].y *= sy;
+        clusters[i].r *= Math.max(sx, sy);
+      }
+    }
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  /* ---------------- growth: orthogonal circuit walkers ---------------- */
+  function newCluster(x, y, r) {
+    var c = { x: x, y: y, r: r };
+    clusters.push(c);
+    if (clusters.length > 42) clusters.splice(0, clusters.length - 42);
+    return c;
+  }
+
+  function seedWalker(x, y, cluster) {
+    var gx = clamp(Math.round(x / cell), 1, cols - 2);
+    var gy = clamp(Math.round(y / cell), 1, rows - 2);
+    walkers.push({
+      gx: gx, gy: gy,
+      dir: Math.floor(Math.random() * 4),
+      life: Math.round(rand(70, 330)),
+      acc: Math.random(),
+      speed: rand(0.7, 1.35),
+      cluster: cluster,
+      thick: Math.random() < 0.14
+    });
+  }
+
+  function seedCluster(x, y, count, radius) {
+    var c = newCluster(x, y, radius || rand(70, 150));
+    for (var i = 0; i < count; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var d = Math.pow(Math.random(), 1.4) * cell * 6;
+      seedWalker(x + Math.cos(ang) * d, y + Math.sin(ang) * d, c);
+    }
+    return c;
+  }
+
+  function addVia(x, y) {
+    if (vias.length > 3200) vias.splice(0, vias.length - 3200);
+    vias.push({ x: x, y: y, e: rand(0.75, 1) });
+  }
+
+  function stepWalker(w, drive) {
+    var pStraight = clamp(0.46 + lowBand * 0.22 - highBand * 0.16, 0.2, 0.72);
+    var left = (w.dir + 3) % 4, right = (w.dir + 1) % 4;
+    var px = w.gx * cell, py = w.gy * cell;
+
+    // Score the three possible turns: traces hug existing traces so islands
+    // pack dense like coral, and beyond the island radius they lean home
+    // so the black voids between islands survive.
+    var beyond = false;
+    if (w.cluster) {
+      var dxh = px - w.cluster.x, dyh = py - w.cluster.y;
+      beyond = dxh * dxh + dyh * dyh > w.cluster.r * w.cluster.r;
+    }
+    var order = [w.dir, left, right].map(function (d) {
+      var nx = w.gx + DIRS[d][0], ny = w.gy + DIRS[d][1];
+      var hug = 0;
+      for (var n = 0; n < 4; n++) {
+        if (visited.has(keyOf(nx + DIRS[n][0], ny + DIRS[n][1]))) hug++;
+      }
+      var score = hug * 0.18 + Math.random() * 1.15;
+      if (visited.has(keyOf(nx, ny))) score -= 2.6;
+      if (d === w.dir) score += pStraight * 0.9;
+      if (beyond && w.cluster) {
+        var dh = Math.sqrt(Math.pow(nx * cell - w.cluster.x, 2) + Math.pow(ny * cell - w.cluster.y, 2));
+        score -= (dh - w.cluster.r) / cell * 0.22;
+      }
+      return { d: d, score: score };
+    }).sort(function (a, b) { return b.score - a.score; })
+      .map(function (o) { return o.d; });
+
+    for (var i = 0; i < order.length; i++) {
+      var d = order[i];
+      var nx = w.gx + DIRS[d][0], ny = w.gy + DIRS[d][1];
+      if (nx < 1 || ny < 1 || nx > cols - 2 || ny > rows - 2) continue;
+      var k = keyOf(nx, ny);
+      if (!visited.has(k)) {
+        visited.add(k);
+        segments.push({
+          x1: px, y1: py, x2: nx * cell, y2: ny * cell,
+          e: rand(0.8, 1), key: k, thick: w.thick
+        });
+        // branch: a new trace splits off at a right angle
+        var pBranch = 0.05 + drive * 0.08 + highBand * 0.04;
+        if (Math.random() < pBranch && walkers.length < maxWalkers(drive)) {
+          var bd = Math.random() < 0.5 ? left : right;
+          // branch from the head, toward whichever side is still open
+          if (visited.has(keyOf(nx + DIRS[bd][0], ny + DIRS[bd][1]))) {
+            bd = bd === left ? right : left;
+          }
+          walkers.push({
+            gx: nx, gy: ny, dir: bd,
+            life: Math.round(rand(40, 200)), acc: 0,
+            speed: rand(0.7, 1.35), cluster: w.cluster,
+            thick: Math.random() < 0.1
+          });
+          if (Math.random() < 0.55) addVia(px, py);
+        }
+        w.gx = nx; w.gy = ny; w.dir = d;
+        w.life--;
+        return w.life > 0;
+      }
+      // touching an existing trace closes a loop, then this trace ends
+      if (Math.random() < 0.45) {
+        segments.push({
+          x1: px, y1: py, x2: nx * cell, y2: ny * cell,
+          e: rand(0.7, 0.95), key: -1, thick: w.thick
+        });
+        if (Math.random() < 0.4) addVia(nx * cell, ny * cell);
+        return false;
+      }
+    }
+    if (Math.random() < 0.35) addVia(px, py);
+    return false;
+  }
+
+  function maxWalkers(drive) {
+    if (mode === "idle") return 16;
+    return Math.round(28 + drive * 72 + excitation * 22);
+  }
+
+  /* ---------------- audio ---------------- */
+  var audioCtx = null, analyser = null, micStream = null;
+  var timeData = null, freqData = null;
+
+  var micBtn = document.getElementById("startMic");
+  var micBtnHTML = micBtn ? micBtn.innerHTML : "";
+  var micBusy = false;
+
+  function setMicBusy(busy) {
+    micBusy = busy;
+    if (!micBtn) return;
+    micBtn.disabled = busy;
+    micBtn.innerHTML = busy ? "Ζητάω άδεια μικροφώνου…" : micBtnHTML;
+    micBtn.style.opacity = busy ? "0.75" : "";
+  }
+
+  function startMic() {
+    if (micBusy) return;
+    micError.classList.remove("show");
+
+    /* Chrome only offers the microphone on a secure https page opened
+       directly in the browser. A local file (content://, file://) or a
+       plain http page never shows the "allow" prompt, whatever the
+       phone's app permissions say. Say so plainly instead of failing. */
+    var proto = window.location.protocol;
+    if (!window.isSecureContext || (proto !== "https:" && proto !== "http:")) {
+      showMicError("Εδώ το μικρόφωνο δεν μπορεί να ανοίξει, γιατί το έργο άνοιξε σαν τοπικό αρχείο και όχι από ασφαλή σύνδεσμο. Άνοιξε τον σύνδεσμο https του έργου κατευθείαν στον Chrome, πάτα το κουμπί και επίτρεψε το μικρόφωνο όταν στο ζητήσει.");
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showMicError("Αυτός ο browser δεν δίνει πρόσβαση σε μικρόφωνο. Δοκίμασε Chrome ή Safari σε πρόσφατη έκδοση, ή πάτα τη δοκιμή χωρίς μικρόφωνο.");
+      return;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) {
+      showMicError("Αυτός ο browser δεν υποστηρίζει ανάλυση ήχου. Δοκίμασε Chrome ή Safari σε πρόσφατη έκδοση.");
+      return;
+    }
+
+    /* Create and resume the AudioContext inside the tap itself. If it is
+       created only after the permission prompt, the tap's activation has
+       expired and Chrome leaves it suspended: the microphone is granted
+       but the analyser hears silence and the network never reacts. */
+    try {
+      audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+
+    setMicBusy(true);
+
+    function onStream(stream) {
+      micStream = stream;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.55;
+      src.connect(analyser);
+      timeData = new Float32Array(analyser.fftSize);
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+      var track = stream.getAudioTracks()[0];
+      if (track) {
+        track.onended = function () {
+          if (mode === "mic") {
+            stopAll();
+            showMicError("Το μικρόφωνο έκλεισε. Πάτα ξανά το κουμπί για να συνεχίσεις.");
+          }
+        };
+      }
+      setMicBusy(false);
+      begin("mic");
+    }
+
+    function onError(err) {
+      setMicBusy(false);
+      if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; analyser = null; }
+      var embedded = false;
+      try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+      if (err && (err.name === "NotAllowedError" || err.name === "SecurityError")) {
+        if (embedded) {
+          showMicError("Μέσα σε αυτή την οθόνη ο browser δεν περνάει το μικρόφωνο στη σελίδα, γι' αυτό δεν βγαίνει μήνυμα άδειας. Άνοιξε τον σύνδεσμο https του έργου κατευθείαν στον Chrome και πάτα εκεί το κουμπί, θα σου ζητήσει να επιτρέψεις το μικρόφωνο.");
+        } else {
+          showMicError("Το μικρόφωνο δεν επιτράπηκε. Πάτα το εικονίδιο των ρυθμίσεων αριστερά από τη διεύθυνση, στα Δικαιώματα βάλε το Μικρόφωνο στο «Να επιτρέπεται», ανανέωσε τη σελίδα και ξαναπάτα το κουμπί.");
+        }
+      } else if (err && (err.name === "NotFoundError" || err.name === "DevicesNotFoundError")) {
+        showMicError("Δεν βρέθηκε μικρόφωνο σε αυτή τη συσκευή. Σύνδεσε ένα μικρόφωνο ή δοκίμασε το έργο χωρίς μικρόφωνο.");
+      } else {
+        showMicError("Το μικρόφωνο δεν άνοιξε. Έλεγξε ότι καμία άλλη εφαρμογή δεν το κρατάει και ξαναδοκίμασε.");
+      }
+    }
+
+    /* Raw audio first; some phones reject the processing-off constraints,
+       so fall back to a plain request before giving up. */
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    }).then(onStream).catch(function (err) {
+      var retryable = err && (err.name === "OverconstrainedError" ||
+        err.name === "NotReadableError" || err.name === "AbortError" ||
+        err.name === "TypeError");
+      if (!retryable) { onError(err); return; }
+      navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(onStream).catch(onError);
+    });
+  }
+
+  function showMicError(msg) {
+    micError.textContent = msg;
+    micError.classList.add("show");
+  }
+
+  function readMic() {
+    analyser.getFloatTimeDomainData(timeData);
+    var sum = 0;
+    for (var i = 0; i < timeData.length; i++) sum += timeData[i] * timeData[i];
+    var rms = Math.sqrt(sum / timeData.length);
+
+    analyser.getByteFrequencyData(freqData);
+    var bins = freqData.length;
+    var lowEnd = Math.floor(bins * 0.06), midEnd = Math.floor(bins * 0.35);
+    var low = 0, high = 0;
+    for (var j = 2; j < bins; j++) {
+      var v = freqData[j] / 255;
+      if (j < lowEnd) low += v; else if (j > midEnd) high += v;
+    }
+    lowBand = clamp(low / Math.max(1, lowEnd) * 1.6, 0, 1);
+    highBand = clamp(high / Math.max(1, bins - midEnd) * 3.2, 0, 1);
+
+    var sens = parseFloat(sensInput.value);
+    var gated = Math.max(0, rms - 0.004);
+    rawLevel = clamp(Math.pow(gated * 7.5 * sens, 0.72), 0, 1);
+  }
+
+  /* demo: synthetic speech-like envelope, phrases and pauses */
+  var demo = { until: 0, speaking: false, phase: 0 };
+  function readDemo(now) {
+    if (now > demo.until) {
+      demo.speaking = !demo.speaking;
+      demo.until = now + (demo.speaking ? rand(1600, 3800) : rand(800, 2200));
+      demo.phase = Math.random() * 10;
+    }
+    if (demo.speaking) {
+      var syllable = 0.55 + 0.45 * Math.sin(now * 0.011 + demo.phase) * Math.sin(now * 0.0043 + demo.phase * 2);
+      rawLevel = clamp(syllable * rand(0.75, 1.05), 0, 1) * 0.85;
+      lowBand = rawLevel * 0.8; highBand = rawLevel * (0.3 + 0.35 * (0.5 + 0.5 * Math.sin(now * 0.0009 + demo.phase)));
+    } else {
+      rawLevel = 0; lowBand = 0; highBand = 0;
+    }
+  }
+
+  /* ---------------- lifecycle ---------------- */
+  var hideTimer = null;
+  function showUI() {
+    document.body.classList.remove("ui-hidden");
+    clearTimeout(hideTimer);
+    if (mode !== "idle") {
+      hideTimer = setTimeout(function () { document.body.classList.add("ui-hidden"); }, 4500);
+    }
+  }
+
+  function begin(m) {
+    mode = m;
+    intro.classList.add("gone");
+    bar.classList.add("show");
+    statusEl.classList.add("show");
+    statusText.textContent = m === "mic" ? "Ακούει" : "Δοκιμή ήχου";
+    showUI();
+  }
+
+  function stopAll() {
+    mode = "idle";
+    level = 0; rawLevel = 0; excitation = 0;
+    if (micStream) { micStream.getTracks().forEach(function (tr) { tr.stop(); }); micStream = null; }
+    if (audioCtx) { audioCtx.close(); audioCtx = null; analyser = null; }
+    intro.classList.remove("gone");
+    bar.classList.remove("show");
+    statusEl.classList.remove("show");
+    document.body.classList.remove("ui-hidden");
+    clearTimeout(hideTimer);
+  }
+
+  document.getElementById("startMic").addEventListener("click", startMic);
+  document.getElementById("startDemo").addEventListener("click", function () { begin("demo"); });
+  document.getElementById("stopBtn").addEventListener("click", stopAll);
+
+  var aboutWrap = document.getElementById("aboutWrap");
+  function openAbout() { aboutWrap.classList.add("show"); }
+  function closeAbout() { aboutWrap.classList.remove("show"); showUI(); }
+  document.getElementById("aboutBtn").addEventListener("click", openAbout);
+  document.getElementById("aboutBtnIntro").addEventListener("click", openAbout);
+  document.getElementById("closeAbout").addEventListener("click", closeAbout);
+  aboutWrap.addEventListener("click", function (e) { if (e.target === aboutWrap) closeAbout(); });
+  [sensInput, fadeInput].forEach(function (el) {
+    el.addEventListener("input", showUI);
+  });
+
+  /* pointer only brings the controls back; the voice alone generates */
+  canvas.addEventListener("pointerdown", function () {
+    if (mode !== "idle") showUI();
+    if (mode === "mic" && audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  });
+  canvas.addEventListener("pointermove", function () { if (mode !== "idle") showUI(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { aboutWrap.classList.remove("show"); }
+    showUI();
+  });
+
+  /* ---------------- main loop ---------------- */
+  var last = performance.now();
+  var statusTick = 0;
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    var t = (now - t0) / 1000;
+
+    if (mode === "mic" && analyser) readMic();
+    else if (mode === "demo") readDemo(now);
+    else rawLevel = 0;
+
+    var target = clamp(rawLevel, 0, 1);
+    // fast attack, gentle release, like hearing
+    level += (target - level) * (target > level ? 0.55 : 0.06);
+    if (mode === "idle") level = 0;
+
+    var fadeRate = parseFloat(fadeInput.value);
+    var drive = mode === "idle" ? 0 : level;
+    var sounding = mode !== "idle" && level > 0.06;
+
+    if (sounding) excitation = clamp(excitation + level * dt * 1.4, 0, 1);
+    else if (mode !== "idle") excitation = clamp(excitation - dt * 0.13 * fadeRate, 0, 1);
+
+    /* onset: a sudden sound births a new island */
+    if (mode !== "idle" && level - prevLevel > 0.16 && level > 0.28 && now - lastOnset > 320) {
+      lastOnset = now;
+      var ox = CX + (Math.random() + Math.random() - 1) * W * 0.34;
+      var oy = CY + (Math.random() + Math.random() - 1) * H * 0.34;
+      seedCluster(ox, oy, Math.round(10 + level * 18), rand(110, 230));
+      excitation = clamp(excitation + 0.22, 0, 1);
+    }
+    prevLevel = level;
+
+    /* islands expand while sound lasts */
+    var diag = Math.sqrt(W * W + H * H);
+    for (var ci = 0; ci < clusters.length; ci++) {
+      if (sounding) {
+        clusters[ci].r = Math.min(clusters[ci].r + drive * dt * 34, diag * 0.8);
+      }
+    }
+
+    /* continuous seeding: sound multiplies the network */
+    if (sounding) {
+      seedAcc += drive * dt * 2.2;
+      while (seedAcc >= 1) {
+        seedAcc -= 1;
+        if (Math.random() < 0.5 && segments.length > 30) {
+          // multiply from inside the existing network
+          var s0 = segments[Math.floor(Math.random() * segments.length)];
+          seedWalker(s0.x2, s0.y2, newCluster(s0.x2, s0.y2, rand(130, 280)));
+          seedWalker(s0.x2, s0.y2, clusters[clusters.length - 1]);
+        } else {
+          var sx2 = CX + (Math.random() + Math.random() - 1) * W * 0.42;
+          var sy2 = CY + (Math.random() + Math.random() - 1) * H * 0.42;
+          seedCluster(sx2, sy2, 8, rand(100, 210));
+        }
+      }
+      // keep enough growing heads alive
+      if (walkers.length < maxWalkers(drive) * 0.45 && segments.length > 20 && Math.random() < dt * 8) {
+        var s1 = segments[Math.floor(Math.random() * segments.length)];
+        seedWalker(s1.x2, s1.y2, newCluster(s1.x2, s1.y2, rand(150, 320)));
+      }
+    }
+
+    /* walkers crawl only while there is sound */
+    var growing = sounding;
+    var stepRate = (4.2 + drive * 11.5) * (0.55 + excitation * 0.65) * (reduced ? 0.55 : 1);
+    for (var wi = walkers.length - 1; wi >= 0; wi--) {
+      var w = walkers[wi];
+      if (!growing) {
+        // in silence the heads stop, then quietly die away
+        if (Math.random() < dt * 0.3) walkers.splice(wi, 1);
+        continue;
+      }
+      w.acc += dt * stepRate * w.speed;
+      var steps = 0;
+      while (w.acc >= 1 && steps < 5) {
+        w.acc -= 1; steps++;
+        if (!stepWalker(w, drive)) { walkers.splice(wi, 1); break; }
+      }
+    }
+
+    /* decay: slow while sounding, dissolving in silence */
+    var decayRate = sounding ? 0.008 : 0.19 * fadeRate;
+    var decayMul = Math.exp(-decayRate * dt);
+
+    var cap = MAX_SEG;
+    if (segments.length > cap) {
+      var excess = segments.length - cap;
+      for (var ei = 0; ei < excess; ei++) {
+        if (segments[ei].key >= 0) visited.delete(segments[ei].key);
+      }
+      segments.splice(0, excess);
+    }
+
+    /* ---- draw ---- */
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+
+    // batch segments into alpha x width buckets, compacting the dead
+    var buckets = [];
+    for (var b = 0; b < 20; b++) buckets.push(null);
+    var write = 0;
+    for (var si = 0; si < segments.length; si++) {
+      var seg = segments[si];
+      seg.e *= decayMul;
+      if (seg.e < 0.03) {
+        if (seg.key >= 0) visited.delete(seg.key);
+        continue;
+      }
+      segments[write++] = seg;
+      var bucket = Math.min(9, Math.floor(seg.e * 10)) + (seg.thick ? 10 : 0);
+      if (!buckets[bucket]) buckets[bucket] = new Path2D();
+      buckets[bucket].moveTo(seg.x1, seg.y1);
+      buckets[bucket].lineTo(seg.x2, seg.y2);
+    }
+    segments.length = write;
+
+    var thinW = Math.max(1.3, cell * 0.2);
+    ctx.lineCap = "square";
+    ctx.lineJoin = "miter";
+
+    // faint offset ghost, like the feedback trail in the test
+    if (segments.length > 240) {
+      ctx.save();
+      ctx.translate(cell * 0.8, cell * 0.6);
+      ctx.globalAlpha = 0.055;
+      for (var gb = 0; gb < 20; gb++) {
+        if (!buckets[gb]) continue;
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = gb >= 10 ? thinW * 1.7 : thinW;
+        ctx.stroke(buckets[gb]);
+      }
+      ctx.restore();
+    }
+
+    for (var bb = 0; bb < 20; bb++) {
+      if (!buckets[bb]) continue;
+      var alpha = 0.16 + (bb % 10) * 0.093;
+      ctx.strokeStyle = "rgba(255,255,255," + alpha + ")";
+      ctx.lineWidth = bb >= 10 ? thinW * 1.7 : thinW;
+      ctx.stroke(buckets[bb]);
+    }
+
+    // vias: tiny square nodes where traces split or end
+    var viaWrite = 0;
+    var viaSize = Math.max(2.4, cell * 0.42);
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (var vi = 0; vi < vias.length; vi++) {
+      var via = vias[vi];
+      via.e *= Math.pow(decayMul, 2.2);
+      if (via.e < 0.05) continue;
+      vias[viaWrite++] = via;
+      ctx.globalAlpha = via.e * 0.85;
+      ctx.fillRect(via.x - viaSize / 2, via.y - viaSize / 2, viaSize, viaSize);
+    }
+    vias.length = viaWrite;
+    ctx.globalAlpha = 1;
+
+    // growing heads, bright while sound drives them
+    if (growing && mode !== "idle") {
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      var head = Math.max(3, cell * 0.5);
+      for (var hi = 0; hi < walkers.length; hi++) {
+        ctx.fillRect(walkers[hi].gx * cell - head / 2, walkers[hi].gy * cell - head / 2, head, head);
+      }
+    }
+
+    /* status, throttled */
+    if (now - statusTick > 90 && mode !== "idle") {
+      statusTick = now;
+      if (mode === "mic" && audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      var lit = Math.round(level * meterBars.length);
+      for (var mi = 0; mi < meterBars.length; mi++) {
+        meterBars[mi].style.height = (3 + (mi + 1) * 1.6) + "px";
+        meterBars[mi].style.background = mi < lit ? "#fff" : "#3d3d3d";
+      }
+      var alive = level > 0.07;
+      dot.style.background = alive ? "#fff" : "#666";
+      dot.style.boxShadow = alive ? "0 0 12px rgba(255,255,255,.9)" : "none";
+      statusText.textContent = mode === "demo"
+        ? (alive ? "Δοκιμή, ήχος" : "Δοκιμή, σιωπή")
+        : (alive ? "Ακούει" : "Σιωπή");
+      nodeCountEl.textContent = segments.length.toLocaleString("el-GR") + " γραμμές";
+    }
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
