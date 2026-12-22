@@ -131,7 +131,6 @@
   #meter { display: flex; align-items: flex-end; gap: 2.5px; height: 16px; }
   #meter i { width: 3.5px; border-radius: 2px; background: #3d3d3d; height: 3px; transition: height .07s linear, background .15s; }
   #nodeCount { color: #9a9a9a; font-weight: 500; font-variant-numeric: tabular-nums; }
-  #noteLabel { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   /* ---------- control bar ---------- */
   #bar {
@@ -217,7 +216,6 @@
   <span id="dot"></span>
   <span id="statusText">Ακούει</span>
   <span id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-  <span id="noteLabel" aria-label="Νότα που ακούγεται"></span>
   <span id="nodeCount"></span>
 </div>
 
@@ -282,7 +280,6 @@
   var statusText = document.getElementById("statusText");
   var dot = document.getElementById("dot");
   var nodeCountEl = document.getElementById("nodeCount");
-  var noteLabelEl = document.getElementById("noteLabel");
   var meterBars = document.querySelectorAll("#meter i");
   var micError = document.getElementById("micError");
   var sensInput = document.getElementById("sensitivity");
@@ -357,16 +354,10 @@
   var pitchMidi = 57, pitchFreq = 220, pitchConf = 0;
   var centroidFreq = 220;
   var notePeaks = [];   // {midi, weight}
-  var NOTE_NAMES = ["Ντο", "Ντο♯", "Ρε", "Ρε♯", "Μι", "Φα", "Φα♯",
-                    "Σολ", "Σολ♯", "Λα", "Λα♯", "Σι"];
   function freqToMidi(f) { return 69 + 12 * Math.log(f / 440) / Math.LN2; }
   function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   // F2 (41) sits at the bottom, D6 (86) at the top
   function normFromMidi(m) { return clamp((m - 41) / 45, 0, 1); }
-  function noteName(midi) {
-    var m = Math.round(midi);
-    return NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
-  }
   /* Where a note lives on screen. Height is the pitch itself: low
      notes low, high notes high. Distance from the centre also grows
      with pitch, and the twelve pitch classes point in twelve fixed
@@ -1161,10 +1152,6 @@
         ? (alive ? "Δοκιμή, ήχος" : "Δοκιμή, σιωπή")
         : (alive ? "Ακούει" : "Σιωπή");
       nodeCountEl.textContent = segments.length.toLocaleString("el-GR") + " γραμμές";
-      // show the note that is shaping the network right now
-      noteLabelEl.textContent = (alive && pitchConf > 0.25)
-        ? noteName(pitchMidi) + " · " + Math.round(pitchFreq) + " Hz"
-        : "";
     }
   }
   requestAnimationFrame(frame);
